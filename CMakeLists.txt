@@ -1,4 +1,4 @@
-cmake_minimum_required(VERSION 2.8)
+cmake_minimum_required(VERSION 3.10)
 project(wheel_timer_test)
 
 set(CMAKE_CXX_STANDARD 11)
@@ -11,6 +11,17 @@ ELSE ()
     set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -Wall -DNDEBUG -std=c++11 -O2 -g3 -ggdb -fPIC")
 ENDIF ()
 
-aux_source_directory(./ SRC_LIST)
+add_executable(wheel_timer_test test.cpp)
 
-add_executable(wheel_timer_test ${SRC_LIST})
+# Fast correctness / edge-case tests. Does not run the million-timer benchmark.
+add_executable(wheel_timer_edge_test tests/edge_test.cpp)
+set_target_properties(wheel_timer_edge_test PROPERTIES COMPILE_FLAGS "-DWHEEL_TIMER_ENABLE_TEST_CLOCK")
+
+# Existing unit checks from test.cpp, without the long benchmark.
+add_executable(wheel_timer_unit_test test.cpp)
+set_target_properties(wheel_timer_unit_test PROPERTIES COMPILE_FLAGS "-DWHEEL_TIMER_SKIP_BENCHMARK")
+
+enable_testing()
+add_test(NAME wheel_timer_edge_test COMMAND wheel_timer_edge_test)
+add_test(NAME wheel_timer_unit_test COMMAND wheel_timer_unit_test)
+

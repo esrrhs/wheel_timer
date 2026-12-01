@@ -163,6 +163,8 @@ int benchmark() {
 int main() {
     srand(0);
     test();
+#ifndef WHEEL_TIMER_SKIP_BENCHMARK
     benchmark();
+#endif
     return 0;
 }

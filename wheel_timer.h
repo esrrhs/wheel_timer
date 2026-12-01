@@ -27,6 +27,13 @@ public:
 
     ~WheelTimer() = default;
 
+#ifdef WHEEL_TIMER_ENABLE_TEST_CLOCK
+    // Test-only clock injection. Not part of the production API.
+    using TestClockFn = std::chrono::steady_clock::time_point (*)();
+    explicit WheelTimer(TestClockFn now_fn)
+        : now_fn_(now_fn), startTime_(now_fn()) {}
+#endif
+
     // delete copy constructor
     WheelTimer(const WheelTimer &) = delete;
 
@@ -34,11 +41,20 @@ public:
     WheelTimer &operator=(const WheelTimer &) = delete;
 
     uint32_t Add(uint32_t delay_ms) {
-        auto now = Clock::now();
+        auto now = Now();
         int64_t end_tick = 0;
         if (delay_ms == 0) {
             // Expire on the next Update, even if the current tick has not advanced.
-            end_tick = expireTick_;
+            // Keep immediate timers off the wheel: after an idle Update,
+            // expireTick_ is often already now_tick+1, the same slot a one-tick
+            // timer would occupy. Putting Add(0) there would either delay it
+            // until the next tick, or (if that slot were drained early) fire
+            // not-yet-due positive-delay timers.
+            auto node = std::make_shared<TimerNode>();
+            node->id = timer_id_++;
+            node->when = expireTick_;
+            PushReady(node);
+            return node->id;
         } else {
             // Ceil(deadline - start) in nanoseconds so a timer never becomes
             // due before the requested delay (ms truncation would fire early).
@@ -73,6 +89,15 @@ public:
 
         auto t = it->second;
 
+        if (t->index_bucket == kReadyBucket) {
+            if (!EraseFromBucket(ready_, t)) {
+                timer_map_.erase(it);
+                return false;
+            }
+            timer_map_.erase(it);
+            return true;
+        }
+
         auto index_bucket = t->index_bucket;
         auto index_idx = t->index_idx;
         if (index_bucket < 0 || index_bucket >= WHEEL_BUCKETS || index_idx < 0 || index_idx >= (int) WHEEL_SIZE) {
@@ -81,28 +106,22 @@ public:
         }
 
         auto &bucket = buckets_[index_bucket][index_idx];
-
-        if (t->index_vec < 0 || t->index_vec >= (int) bucket.size()) {
+        if (!EraseFromBucket(bucket, t)) {
             timer_map_.erase(it);
             return false;
         }
-
-        auto last = bucket.back();
-        if (last->index_vec != t->index_vec) {
-            bucket[t->index_vec] = last;
-            last->index_vec = t->index_vec;
-        }
-        bucket.pop_back();
         timer_map_.erase(it);
 
         return true;
     }
 
     std::vector<uint32_t> Update() {
-        auto now = Clock::now();
+        auto now = Now();
         auto now_tick = std::chrono::duration_cast<std::chrono::milliseconds>
                                 (now - startTime_).count() / INTERVAL.count();
         std::vector<uint32_t> ret;
+        // Immediate/zero-delay timers are due on this Update regardless of tick.
+        DrainReady(ret);
         // Include the current tick so a timer due at now_tick fires in this Update.
         while (expireTick_ <= now_tick) {
             int idx = expireTick_ & WHEEL_MASK;
@@ -145,6 +164,40 @@ private:
     };
 
     typedef std::shared_ptr<TimerNode> TimerNodePtr;
+
+    static constexpr int kReadyBucket = -1;
+
+    static bool EraseFromBucket(std::vector<TimerNodePtr> &bucket, const TimerNodePtr &t) {
+        if (t->index_vec < 0 || t->index_vec >= (int) bucket.size()) {
+            return false;
+        }
+        auto last = bucket.back();
+        if (last->index_vec != t->index_vec) {
+            bucket[t->index_vec] = last;
+            last->index_vec = t->index_vec;
+        }
+        bucket.pop_back();
+        return true;
+    }
+
+    void PushReady(TimerNodePtr t) {
+        t->index_bucket = kReadyBucket;
+        t->index_idx = 0;
+        t->index_vec = (int) ready_.size();
+        ready_.push_back(t);
+        timer_map_[t->id] = t;
+    }
+
+    void DrainReady(std::vector<uint32_t> &ret) {
+        std::vector<TimerNodePtr> due;
+        due.swap(ready_);
+        ret.reserve(ret.size() + due.size());
+        for (auto &t: due) {
+            if (timer_map_.erase(t->id)) {
+                ret.push_back(t->id);
+            }
+        }
+    }
 
     void AddImpl(TimerNodePtr t, int64_t end_tick) {
         int64_t diff = end_tick - expireTick_;
@@ -195,8 +248,20 @@ private:
     uint32_t timer_id_ = 0;
     using Clock = std::chrono::steady_clock;
 
+#ifdef WHEEL_TIMER_ENABLE_TEST_CLOCK
+    TestClockFn now_fn_ = nullptr;
+    Clock::time_point Now() const {
+        return now_fn_ ? now_fn_() : Clock::now();
+    }
+#else
+    static Clock::time_point Now() {
+        return Clock::now();
+    }
+#endif
+
     Clock::time_point startTime_ = Clock::now();
     int64_t expireTick_ = 0;
     std::vector<TimerNodePtr> buckets_[WHEEL_BUCKETS][WHEEL_SIZE];
+    std::vector<TimerNodePtr> ready_;
     std::unordered_map<uint32_t, TimerNodePtr> timer_map_;
 };

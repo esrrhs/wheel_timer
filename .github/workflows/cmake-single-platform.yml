@@ -20,4 +20,6 @@ jobs:
         cd build
         cmake ..
         make
+        ./wheel_timer_edge_test
+        ./wheel_timer_unit_test
         ./wheel_timer_test
