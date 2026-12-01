@@ -21,6 +21,7 @@
     --insert: #7ee787;
     --cascade: #d2a8ff;
     --delete: #f85149;
+    --ready: #7ee0ff;
     --slot-empty: #1e2a3a;
     --radius: 12px;
     --font: "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
@@ -39,9 +40,7 @@
     margin: 0 auto;
     padding: 24px 20px 48px;
   }
-  header {
-    margin-bottom: 20px;
-  }
+  header { margin-bottom: 20px; }
   header h1 {
     font-size: 1.55rem;
     font-weight: 700;
@@ -98,7 +97,6 @@
     width: 8px; height: 8px; border-radius: 50%;
     display: inline-block;
   }
-  /* Status bar */
   .status {
     display: flex;
     flex-wrap: wrap;
@@ -114,7 +112,61 @@
     border: 1px solid var(--border);
   }
   .status .item b { color: var(--accent); margin-left: 4px; }
-  /* Wheels */
+
+  /* Ready queue tray — not a wheel layer */
+  .ready-tray {
+    display: grid;
+    grid-template-columns: 88px 1fr;
+    gap: 10px;
+    align-items: stretch;
+    margin-bottom: 14px;
+    min-height: 64px;
+  }
+  .ready-label-box { text-align: right; padding-right: 4px; }
+  .ready-label-box .name {
+    font-weight: 700;
+    font-size: 0.9rem;
+    color: var(--ready);
+  }
+  .ready-label-box .meta {
+    color: var(--muted);
+    font-size: 0.72rem;
+    margin-top: 2px;
+  }
+  .ready-slots {
+    background: var(--slot-empty);
+    border: 2px dashed rgba(126, 224, 255, 0.45);
+    border-radius: 8px;
+    padding: 8px 10px 8px;
+    min-height: 64px;
+    position: relative;
+    transition: border-color 0.25s, box-shadow 0.25s, background 0.25s;
+  }
+  .ready-slots .si {
+    position: absolute;
+    top: 2px; left: 5px;
+    font-size: 0.65rem;
+    color: var(--muted);
+    font-family: var(--mono);
+  }
+  .ready-slots.hl-insert {
+    border-style: solid;
+    border-color: var(--insert);
+    box-shadow: 0 0 14px rgba(126,231,135,0.45);
+  }
+  .ready-slots.hl-fire {
+    border-style: solid;
+    border-color: var(--fire);
+    background: rgba(255,107,74,0.18);
+    box-shadow: 0 0 16px rgba(255,107,74,0.5);
+  }
+  .ready-slots.hl-delete {
+    border-style: solid;
+    border-color: var(--delete);
+    box-shadow: 0 0 14px rgba(248,81,73,0.45);
+  }
+  .ready-slots .chips { margin-top: 14px; }
+
   .wheels {
     display: flex;
     flex-direction: column;
@@ -175,6 +227,10 @@
     box-shadow: 0 0 14px rgba(210,168,255,0.5);
     animation: pulse 0.6s ease;
   }
+  .slot.hl-cascade-dest {
+    border-color: var(--insert);
+    box-shadow: 0 0 14px rgba(210,168,255,0.35);
+  }
   .slot.hl-delete {
     border-color: var(--delete);
     box-shadow: 0 0 14px rgba(248,81,73,0.45);
@@ -184,7 +240,7 @@
     40% { transform: scale(1.04); }
     100% { transform: scale(1); }
   }
-  .timer-chip {
+  .timer-chip, .cascade-flyer {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -213,8 +269,10 @@
     background: var(--cascade);
     color: #1a1028;
   }
-  .timer-chip.inserting {
-    animation: popIn 0.4s ease;
+  .timer-chip.inserting { animation: popIn 0.4s ease; }
+  .timer-chip.ready-chip {
+    background: rgba(126, 224, 255, 0.2);
+    border-color: rgba(126, 224, 255, 0.4);
   }
   @keyframes popIn {
     from { transform: scale(0.3); opacity: 0; }
@@ -222,6 +280,17 @@
   }
   @keyframes flyOut {
     to { transform: translateY(-18px) scale(1.2); opacity: 0; }
+  }
+  .cascade-flyer {
+    position: fixed;
+    z-index: 40;
+    pointer-events: none;
+    margin: 0;
+    background: var(--cascade);
+    color: #1a1028;
+    box-shadow: 0 6px 18px rgba(210,168,255,0.55);
+    transition-property: left, top;
+    transition-timing-function: cubic-bezier(.2,.7,.3,1);
   }
   .L0 .slot.cursor { border-color: var(--L0); }
   .L0 .name { color: var(--L0); }
@@ -233,7 +302,6 @@
   .L2 .slot { border-color: rgba(201,162,39,0.25); }
   .L3 .slot { border-color: rgba(224,108,117,0.25); }
 
-  /* Controls */
   .controls { display: flex; flex-direction: column; gap: 12px; }
   .ctrl-group {
     background: var(--panel2);
@@ -263,6 +331,7 @@
     font-size: 0.85rem;
     width: 90px;
   }
+  select { width: auto; min-width: 90px; }
   input[type="number"]:focus, select:focus {
     outline: none;
     border-color: var(--accent);
@@ -286,12 +355,14 @@
   .btn-demo { background: linear-gradient(135deg, #a371f7, #5b9fd4); color: #fff; width: 100%; padding: 10px; }
   .btn-reset { background: var(--panel); color: var(--muted); border: 1px solid var(--border); }
   .btn-step { background: var(--L2); color: #1a1408; }
+  .btn-play { background: var(--L0); color: #0d1f12; }
+  .btn-pause { background: #3d4d66; color: #fff; }
+  .btn-jump { background: var(--cascade); color: #1a1028; }
   .ops-hint {
     font-size: 0.75rem;
     color: var(--muted);
     margin-top: 6px;
   }
-  /* Legend */
   .legend {
     display: flex;
     flex-wrap: wrap;
@@ -314,10 +385,11 @@
   .lg-L1::before { background: var(--L1); }
   .lg-L2::before { background: var(--L2); }
   .lg-L3::before { background: var(--L3); }
+  .lg-ready::before { background: var(--ready); }
   .lg-cursor::before { background: #fff; box-shadow: 0 0 4px #fff; }
   .lg-fire::before { background: var(--fire); }
+  .lg-cascade::before { background: var(--cascade); }
 
-  /* Log */
   .log-panel {
     height: 280px;
     overflow-y: auto;
@@ -346,10 +418,9 @@
   .tag-fire { color: var(--fire); }
   .tag-info { color: var(--muted); }
   .tag-demo { color: #a371f7; }
+  .tag-ready { color: var(--ready); }
 
-  .walkthrough {
-    margin-top: 18px;
-  }
+  .walkthrough { margin-top: 18px; }
   .steps {
     display: grid;
     grid-template-columns: repeat(4, 1fr);
@@ -365,17 +436,13 @@
     padding: 12px;
     font-size: 0.8rem;
   }
-  .step h3 {
-    font-size: 0.85rem;
-    margin-bottom: 6px;
-  }
+  .step h3 { font-size: 0.85rem; margin-bottom: 6px; }
   .step.s-insert h3 { color: var(--insert); }
   .step.s-trigger h3 { color: var(--L1); }
   .step.s-cascade h3 { color: var(--cascade); }
   .step.s-delete h3 { color: var(--delete); }
   .step p { color: var(--muted); font-size: 0.78rem; }
 
-  /* Language toggle */
   .header-row {
     display: flex;
     align-items: flex-start;
@@ -443,15 +510,28 @@
           <div class="item">expireTick_ <b id="st-tick">0</b></div>
           <div class="item"><span id="i18n-st-idx">Next slot (L0)</span> <b id="st-idx">0</b></div>
           <div class="item"><span id="i18n-st-size">Active timers</span> <b id="st-size">0</b></div>
+          <div class="item"><span id="i18n-st-ready">ready_</span> <b id="st-ready">0</b></div>
           <div class="item"><span id="i18n-st-nid">Next ID</span> <b id="st-nid">0</b></div>
         </div>
         <div class="wheels" id="wheels"></div>
+        <div class="ready-tray" id="ready-tray">
+          <div class="ready-label-box">
+            <div class="name" id="i18n-ready-name">ready_</div>
+            <div class="meta" id="i18n-ready-meta">Add(0)</div>
+          </div>
+          <div class="ready-slots" id="ready-slots">
+            <span class="si" id="i18n-ready-si">next Update</span>
+            <div class="chips" id="ready-chips"></div>
+          </div>
+        </div>
         <div class="legend">
-          <span class="lg-L0" id="i18n-lg-L0">Layer 0 (fastest)</span>
-          <span class="lg-L1" id="i18n-lg-L1">Layer 1</span>
-          <span class="lg-L2" id="i18n-lg-L2">Layer 2</span>
           <span class="lg-L3" id="i18n-lg-L3">Layer 3 (slowest)</span>
+          <span class="lg-L2" id="i18n-lg-L2">Layer 2</span>
+          <span class="lg-L1" id="i18n-lg-L1">Layer 1</span>
+          <span class="lg-L0" id="i18n-lg-L0">Layer 0 (fastest)</span>
+          <span class="lg-ready" id="i18n-lg-ready">ready_ / Add(0)</span>
           <span class="lg-cursor" id="i18n-lg-cursor">Cursor</span>
+          <span class="lg-cascade" id="i18n-lg-cascade">Cascade</span>
           <span class="lg-fire" id="i18n-lg-fire">Fire / expire</span>
         </div>
       </div>
@@ -466,7 +546,7 @@
             <input type="number" id="delay-input" value="5" min="0" max="4095" />
             <button class="btn-insert" id="btn-insert">Add</button>
           </div>
-          <p class="ops-hint" id="i18n-hint-insert">diff &lt; 8 → L0; &lt; 64 → L1; &lt; 512 → L2; else L3</p>
+          <p class="ops-hint" id="i18n-hint-insert">delay 0 → ready_ (next Update); diff &lt; 8 → L0; &lt; 64 → L1; &lt; 512 → L2; else L3</p>
         </div>
       </div>
 
@@ -477,7 +557,22 @@
             <button class="btn-trigger" id="btn-step">Step 1 tick</button>
             <button class="btn-step" id="btn-step5">Step 5</button>
           </div>
-          <p class="ops-hint" id="i18n-hint-trigger">Update: process buckets_[0][idx]; Cascade first on wrap</p>
+          <div class="row" style="margin-top:8px">
+            <button class="btn-play" id="btn-play">Play</button>
+            <button class="btn-pause" id="btn-pause">Pause</button>
+            <button class="btn-jump" id="btn-jump">Jump to next</button>
+          </div>
+          <label id="i18n-label-speed" style="margin-top:10px">Speed</label>
+          <div class="row">
+            <select id="speed-select" aria-label="Speed">
+              <option value="0.25">0.25×</option>
+              <option value="0.5">0.5×</option>
+              <option value="1" selected>1×</option>
+              <option value="2">2×</option>
+              <option value="4">4×</option>
+            </select>
+          </div>
+          <p class="ops-hint" id="i18n-hint-trigger">Update drains ready_ first, then processes buckets_[0][idx]; Cascade on wrap</p>
         </div>
       </div>
 
@@ -513,37 +608,32 @@
     <div class="steps">
       <div class="step s-insert">
         <h3 id="i18n-w-insert-h">① Insert</h3>
-        <p id="i18n-w-insert-p">delay → end_tick; pick layer by diff; slot = (end_tick ≫ bits×layer) &amp; mask; write buckets_ and timer_map_.</p>
+        <p id="i18n-w-insert-p">Add(0) goes to ready_ (no wheel slot). Positive delay → end_tick; pick layer by diff; slot = (end_tick ≫ bits×layer) &amp; mask.</p>
       </div>
       <div class="step s-trigger">
         <h3 id="i18n-w-trigger-h">② Trigger</h3>
-        <p id="i18n-w-trigger-p">Update advances expireTick_; pop all timers in the current layer-0 slot and return their IDs.</p>
+        <p id="i18n-w-trigger-p">Update drains ready_ first, then advances expireTick_ and pops the current layer-0 slot.</p>
       </div>
       <div class="step s-cascade">
         <h3 id="i18n-w-cascade-h">③ Cascade</h3>
-        <p id="i18n-w-cascade-p">When layer-0 pointer idx==0, take timers from the matching higher-layer slot and re-AddImpl (demote to a lower layer).</p>
+        <p id="i18n-w-cascade-p">When layer-0 pointer idx==0, take timers from the matching higher-layer slot and re-AddImpl (demote downward toward L0).</p>
       </div>
       <div class="step s-delete">
         <h3 id="i18n-w-delete-h">④ Delete</h3>
-        <p id="i18n-w-delete-p">Look up id in timer_map_, swap-remove from the bucket vector, then erase the map entry.</p>
+        <p id="i18n-w-delete-p">Look up id in timer_map_, swap-remove from ready_ or the bucket vector, then erase the map entry.</p>
       </div>
     </div>
   </div>
 
-  <footer id="i18n-footer">
-    Source: <a href="../wheel_timer.h">wheel_timer.h</a> ·
-    Open locally: clone the repo and open <code>docs/wheel_timer_demo.html</code> in a browser (no build)
-  </footer>
+  <footer id="i18n-footer"></footer>
 </div>
 
 <script>
 (function () {
-  // Teaching-sized constants (real: WHEEL_BITS=8, SIZE=256, tick=10ms)
   const WHEEL_BUCKETS = 4;
   const WHEEL_BITS = 3;
   const WHEEL_SIZE = 1 << WHEEL_BITS; // 8
   const WHEEL_MASK = WHEEL_SIZE - 1;
-  const LAYER_COLORS = ['var(--L0)', 'var(--L1)', 'var(--L2)', 'var(--L3)'];
   const LAYER_RANGE = [
     `diff < ${WHEEL_SIZE}`,
     `diff < ${1 << (2 * WHEEL_BITS)}`,
@@ -552,18 +642,22 @@
   ];
 
   class WheelTimer {
-    constructor() {
-      this.timer_id_ = 0;
-      this.expireTick_ = 0;
-      this.buckets_ = Array.from({ length: WHEEL_BUCKETS }, () =>
-        Array.from({ length: WHEEL_SIZE }, () => [])
-      );
-      this.timer_map_ = new Map();
-    }
+    constructor() { this.reset(); }
 
     Add(delay) {
-      let end_tick = this.expireTick_ + Math.max(0, delay | 0);
-      if (delay === 0) end_tick = this.expireTick_;
+      delay = Math.max(0, delay | 0);
+      if (delay === 0) {
+        const t = {
+          id: this.timer_id_++,
+          when: this.expireTick_,
+          index_bucket: -1,
+          index_idx: 0,
+          index_vec: 0
+        };
+        this.pushReady(t);
+        return t;
+      }
+      const end_tick = this.expireTick_ + delay;
       const t = {
         id: this.timer_id_++,
         when: end_tick,
@@ -573,6 +667,34 @@
       };
       this.AddImpl(t, end_tick);
       return t;
+    }
+
+    pushReady(t) {
+      t.index_bucket = -1;
+      t.index_idx = 0;
+      t.index_vec = this.ready_.length;
+      this.ready_.push(t);
+      this.timer_map_.set(t.id, t);
+    }
+
+    drainReady() {
+      const due = this.ready_.splice(0);
+      const fired = [];
+      for (const t of due) {
+        if (this.timer_map_.delete(t.id)) fired.push(t.id);
+      }
+      return fired;
+    }
+
+    eraseFromBucket(bucket, t) {
+      if (t.index_vec < 0 || t.index_vec >= bucket.length) return false;
+      const last = bucket[bucket.length - 1];
+      if (last.index_vec !== t.index_vec) {
+        bucket[t.index_vec] = last;
+        last.index_vec = t.index_vec;
+      }
+      bucket.pop();
+      return true;
     }
 
     AddImpl(t, end_tick) {
@@ -604,23 +726,25 @@
     Del(id) {
       const t = this.timer_map_.get(id);
       if (!t) return false;
+      if (t.index_bucket === -1) {
+        if (!this.eraseFromBucket(this.ready_, t)) {
+          this.timer_map_.delete(id);
+          return false;
+        }
+        this.timer_map_.delete(id);
+        return { ok: true, layer: -1, slot: 0, id, ready: true };
+      }
       const bucket = this.buckets_[t.index_bucket][t.index_idx];
-      if (t.index_vec < 0 || t.index_vec >= bucket.length) {
+      if (!this.eraseFromBucket(bucket, t)) {
         this.timer_map_.delete(id);
         return false;
       }
-      const last = bucket[bucket.length - 1];
-      if (last.index_vec !== t.index_vec) {
-        bucket[t.index_vec] = last;
-        last.index_vec = t.index_vec;
-      }
-      bucket.pop();
       this.timer_map_.delete(id);
-      return { ok: true, layer: t.index_bucket, slot: t.index_idx, id };
+      return { ok: true, layer: t.index_bucket, slot: t.index_idx, id, ready: false };
     }
 
-    /** Advance one tick; returns { fired, cascades } */
     stepOne() {
+      const readyFired = this.drainReady();
       const cascades = [];
       const fired = [];
       const idx = this.expireTick_ & WHEEL_MASK;
@@ -637,23 +761,57 @@
       const snapshot = bucket.slice();
       this.expireTick_++;
       for (const t of snapshot) {
-        if (this.timer_map_.delete(t.id)) {
-          fired.push(t.id);
-        }
+        if (this.timer_map_.delete(t.id)) fired.push(t.id);
       }
       bucket.length = 0;
-      return { fired, cascades, idx };
+      return { fired, readyFired, cascades, idx };
     }
 
     CascadeTimers(bucket, tick, cascades) {
       const tmp = this.buckets_[bucket][tick].splice(0);
-      if (tmp.length) {
-        cascades.push({ layer: bucket, slot: tick, ids: tmp.map(t => t.id) });
-      }
+      const items = [];
       for (const t of tmp) {
+        const fromLayer = bucket;
+        const fromSlot = tick;
         this.AddImpl(t, t.when);
+        items.push({
+          id: t.id,
+          fromLayer: fromLayer,
+          fromSlot: fromSlot,
+          toLayer: t.index_bucket,
+          toSlot: t.index_idx
+        });
+      }
+      if (items.length) {
+        cascades.push({ layer: bucket, slot: tick, ids: items.map(i => i.id), items: items });
       }
       return tick === 0;
+    }
+
+    nextExpiry() {
+      if (this.ready_.length) return { kind: 'ready' };
+      let min = null;
+      this.timer_map_.forEach(t => {
+        if (min === null || t.when < min) min = t.when;
+      });
+      if (min === null) return null;
+      return { kind: 'tick', when: min };
+    }
+
+    willCascadeAt(tick) {
+      if ((tick & WHEEL_MASK) !== 0) return false;
+      const s1 = (tick >> WHEEL_BITS) & WHEEL_MASK;
+      if (this.buckets_[1][s1].length) return true;
+      if (s1 !== 0) return false;
+      const s2 = (tick >> (2 * WHEEL_BITS)) & WHEEL_MASK;
+      if (this.buckets_[2][s2].length) return true;
+      if (s2 !== 0) return false;
+      const s3 = (tick >> (3 * WHEEL_BITS)) & WHEEL_MASK;
+      return this.buckets_[3][s3].length > 0;
+    }
+
+    slotDueCount(tick) {
+      return this.buckets_[0][tick & WHEEL_MASK].length;
     }
 
     reset() {
@@ -662,50 +820,61 @@
       this.buckets_ = Array.from({ length: WHEEL_BUCKETS }, () =>
         Array.from({ length: WHEEL_SIZE }, () => [])
       );
-      this.timer_map_.clear();
+      this.timer_map_ = new Map();
+      this.ready_ = [];
     }
   }
 
-  // --- i18n ---
   const I18N = {
     en: {
       pageTitle: 'WheelTimer Algorithm Demo · Hashed Hierarchical Wheel Timer',
       titleSpan: 'Algorithm Demo',
       subtitle: 'Hashed Hierarchical Wheel Timer · esrrhs/wheel_timer (Folly HHWheelTimer–inspired)',
-      note: '<strong>Teaching size:</strong> This demo uses <code>WHEEL_BITS = 3</code> → <strong>8</strong> slots per layer, <strong>4</strong> layers, tick = 1 unit, so insert and cascade are easy to see. Production code uses <code>WHEEL_BITS = 8</code> (256 slots per layer) and <code>DEFAULT_TICK_INTERVAL = 10ms</code>. Layer choice and cascade match <code>wheel_timer.h</code>: place by <code>diff = end_tick − expireTick_</code>; on layer-0 wrap, <code>CascadeTimers</code> re-<code>AddImpl</code>s higher-layer timers.',
+      note: '<strong>Teaching size:</strong> This demo uses <code>WHEEL_BITS = 3</code> → <strong>8</strong> slots per layer, <strong>4</strong> layers, tick = 1 unit, so insert, cascade, and the ready queue are easy to see. Production code uses <code>WHEEL_BITS = 8</code> (256 slots per layer) and <code>DEFAULT_TICK_INTERVAL = 10ms</code>. Layer choice and cascade match <code>wheel_timer.h</code>: <code>Add(0)</code> goes to <code>ready_</code> (no wheel slot) and fires on the next <code>Update()</code>; positive delays are placed by <code>diff = end_tick − expireTick_</code>; on layer-0 wrap, <code>CascadeTimers</code> re-<code>AddImpl</code>s higher-layer timers downward toward L0. Use Play / Pause, the speed control, and Jump to next expiry to drive the wheel.',
       stIdx: 'Next slot (L0)',
       stSize: 'Active timers',
+      stReady: 'ready_',
       stNid: 'Next ID',
+      readyName: 'ready_',
+      readyMeta: 'Add(0)',
+      readySi: 'next Update',
       lgL0: 'Layer 0 (fastest)',
       lgL1: 'Layer 1',
       lgL2: 'Layer 2',
       lgL3: 'Layer 3 (slowest)',
+      lgReady: 'ready_ / Add(0)',
       lgCursor: 'Cursor',
+      lgCascade: 'Cascade',
       lgFire: 'Fire / expire',
       hInsert: 'Insert',
       labelDelay: 'Delay (tick units)',
       btnInsert: 'Add',
-      hintInsert: 'diff < 8 → L0; < 64 → L1; < 512 → L2; else L3',
+      hintInsert: 'delay 0 → ready_ (next Update); diff < 8 → L0; < 64 → L1; < 512 → L2; else L3',
       hTrigger: 'Trigger',
       btnStep: 'Step 1 tick',
       btnStep5: 'Step 5',
-      hintTrigger: 'Update: process buckets_[0][idx]; Cascade first on wrap',
+      btnPlay: 'Play',
+      btnPause: 'Pause',
+      btnResume: 'Resume',
+      btnJump: 'Jump to next',
+      labelSpeed: 'Speed',
+      hintTrigger: 'Update drains ready_ first, then processes buckets_[0][idx]; Cascade on wrap',
       hDelete: 'Delete',
-      labelDel: 'Timer ID (or click a chip in a slot)',
+      labelDel: 'Timer ID (or click a chip in a slot or in ready_)',
       btnDelete: 'Del',
       hDemo: 'Demo',
       btnDemo: '▶ Run walkthrough',
       btnReset: 'Reset',
       hLog: 'Operation log',
       wInsertH: '① Insert',
-      wInsertP: 'delay → end_tick; pick layer by diff; slot = (end_tick ≫ bits×layer) & mask; write buckets_ and timer_map_.',
+      wInsertP: 'Add(0) goes to ready_ (no wheel slot). Positive delay → end_tick; pick layer by diff; slot = (end_tick ≫ bits×layer) & mask.',
       wTriggerH: '② Trigger',
-      wTriggerP: 'Update advances expireTick_; pop all timers in the current layer-0 slot and return their IDs.',
+      wTriggerP: 'Update drains ready_ first, then advances expireTick_ and pops the current layer-0 slot.',
       wCascadeH: '③ Cascade',
-      wCascadeP: 'When layer-0 pointer idx==0, take timers from the matching higher-layer slot and re-AddImpl (demote to a lower layer).',
+      wCascadeP: 'When layer-0 pointer idx==0, take timers from the matching higher-layer slot and re-AddImpl (demote downward toward L0).',
       wDeleteH: '④ Delete',
-      wDeleteP: 'Look up id in timer_map_, swap-remove from the bucket vector, then erase the map entry.',
-      footer: 'Source: <a href="../wheel_timer.h">wheel_timer.h</a> · Open locally: clone the repo and open <code>docs/wheel_timer_demo.html</code> in a browser (no build)',
+      wDeleteP: 'Look up id in timer_map_, swap-remove from ready_ or the bucket vector, then erase the map entry.',
+      footer: 'Source: <a href="https://github.com/esrrhs/wheel_timer/blob/master/wheel_timer.h">wheel_timer.h</a> · Live demo: <a href="https://esrrhs.github.io/wheel_timer/">esrrhs.github.io/wheel_timer</a> · Open locally: <code>docs/wheel_timer_demo.html</code> (no build)',
       layerName: (L) => `Layer ${L}`,
       layerMeta: (range, unit) => `${range}<br/>stride ${unit} tick`,
       tagInsert: 'Insert',
@@ -715,64 +884,89 @@
       tagFire: 'Fire',
       tagInfo: 'Info',
       tagDemo: 'Demo',
+      tagReady: 'Ready',
       logInsert: (id, delay, when, diff, layer, slot) =>
         `T${id} delay=${delay} → end_tick=${when} (diff=${diff}) → L${layer} slot[${slot}]`,
+      logInsertReady: (id) =>
+        `T${id} delay=0 → ready_ (fires on next Update, no wheel slot)`,
       logCascade: (layer, slot, ids) =>
         `L${layer} slot[${slot}] cascade ↓ re-insert: ${ids || '(empty)'}`,
       logFire: (idx, fired, tick) =>
         `expireTick slot[${idx}] → due ${fired}; expireTick_ → ${tick}`,
+      logReadyFire: (ids) =>
+        `ready_ drain → due ${ids}`,
       logTriggerEmpty: (idx, tick) =>
         `slot[${idx}] empty; expireTick_ → ${tick}`,
       logDelMiss: (id) => `T${id} not found`,
       logDelOk: (id, layer, slot) =>
         `T${id} removed from L${layer} slot[${slot}] (swap-remove)`,
-      logReset: 'Reset. Teaching wheel: 4 layers × 8 slots. Real library: 4 × 256, tick=10ms.',
-      logDemoStart: 'Canned sequence: insert → step → cascade → delete → fire remaining',
+      logDelReady: (id) =>
+        `T${id} removed from ready_ (swap-remove)`,
+      logReset: 'Reset. Teaching wheel: 4 layers × 8 slots (L3 on top, cascade falls toward L0). Real library: 4 × 256, tick=10ms. Add(0) uses ready_.',
+      logDemoStart: 'Walkthrough: Add(0) → drain ready_ → insert → step → cascade → delete → fire remaining',
+      logDemoReady: 'Insert a zero-delay timer into ready_…',
       logDemoStepWrap: 'Stepping toward wrap; watch layer-0 fires…',
-      logDemoDelete: 'Delete a not-yet-due timer T1…',
-      logDemoCascade: 'Keep stepping; on layer-0 wrap you will see higher-layer Cascade demotion',
+      logDemoDelete: 'Delete a not-yet-due timer T2…',
+      logDemoCascade: 'Keep stepping; on layer-0 wrap you will see higher-layer Cascade demotion (chips fall toward L0)',
       logDemoNextCascade: 'Next step processes slot[0]: Cascade higher layers first, then fire layer 0',
       logDemoFireCascaded: 'Keep firing timers that demoted into layer 0…',
-      logDemoEnd: 'Demo finished. Insert / step / delete manually to explore further.',
+      logDemoEnd: 'Demo finished. Insert / step / Play / Jump / delete to explore further.',
+      logJumpEmpty: 'No pending timers',
+      logJumpReady: 'Next expiry is ready_ (zero-delay); draining on this Update',
+      logJumpTo: (tick) => `Jump to next expiry at tick ${tick}`,
+      logJumpSkip: (n, tick) => `Fast-forwarded ${n} empty tick(s); expireTick_ → ${tick}`,
+      logPaused: 'Paused',
+      logResumed: 'Resumed',
     },
     zh: {
       pageTitle: 'WheelTimer 算法演示 · Hashed Hierarchical Wheel Timer',
       titleSpan: '算法演示',
       subtitle: 'Hashed Hierarchical Wheel Timer · 对应 esrrhs/wheel_timer（仿 Folly HHWheelTimer）',
-      note: '<strong>教学尺寸：</strong>本演示使用 <code>WHEEL_BITS = 3</code> → 每层 <strong>8</strong> 个槽、共 <strong>4</strong> 层，tick = 1 单位，便于看清插入与轮转。真实代码为 <code>WHEEL_BITS = 8</code>（每层 256 槽）、<code>DEFAULT_TICK_INTERVAL = 10ms</code>。层级判定与级联逻辑与 <code>wheel_timer.h</code> 一致：按 <code>diff = end_tick − expireTick_</code> 落入对应层，层 0 指针回绕时 <code>CascadeTimers</code> 将高层定时器重新 <code>AddImpl</code>。',
+      note: '<strong>教学尺寸：</strong>本演示使用 <code>WHEEL_BITS = 3</code> → 每层 <strong>8</strong> 个槽、共 <strong>4</strong> 层，tick = 1 单位，便于看清插入、轮转与就绪队列。真实代码为 <code>WHEEL_BITS = 8</code>（每层 256 槽）、<code>DEFAULT_TICK_INTERVAL = 10ms</code>。层级判定与级联逻辑与 <code>wheel_timer.h</code> 一致：<code>Add(0)</code> 进入 <code>ready_</code>（不占时间轮槽），在下一次 <code>Update()</code> 触发；正延迟按 <code>diff = end_tick − expireTick_</code> 落入对应层；层 0 指针回绕时 <code>CascadeTimers</code> 将高层定时器重新 <code>AddImpl</code>，向下落到更低层。可用播放 / 暂停、倍速和「跳到下次到期」驱动时间轮。',
       stIdx: '下一槽 (L0)',
       stSize: '活跃定时器',
+      stReady: 'ready_',
       stNid: '下次 ID',
+      readyName: 'ready_',
+      readyMeta: 'Add(0)',
+      readySi: '下次 Update',
       lgL0: '层 0（最快）',
       lgL1: '层 1',
       lgL2: '层 2',
       lgL3: '层 3（最慢）',
+      lgReady: 'ready_ / Add(0)',
       lgCursor: '当前指针',
+      lgCascade: '轮转降级',
       lgFire: '触发/过期',
       hInsert: '插入 Insert',
       labelDelay: '延迟 delay（tick 单位）',
       btnInsert: '插入 Add',
-      hintInsert: 'diff < 8 → L0；< 64 → L1；< 512 → L2；否则 L3',
+      hintInsert: 'delay 0 → ready_（下次 Update）；diff < 8 → L0；< 64 → L1；< 512 → L2；否则 L3',
       hTrigger: '触发 Trigger',
       btnStep: '步进 1 tick',
       btnStep5: '步进 5',
-      hintTrigger: 'Update：处理 buckets_[0][idx]，回绕时先 Cascade',
+      btnPlay: '播放',
+      btnPause: '暂停',
+      btnResume: '继续',
+      btnJump: '跳到下次到期',
+      labelSpeed: '倍速',
+      hintTrigger: 'Update 先排空 ready_，再处理 buckets_[0][idx]，回绕时 Cascade',
       hDelete: '删除 Delete',
-      labelDel: '定时器 ID（或点击槽内芯片）',
+      labelDel: '定时器 ID（或点击槽 / ready_ 内芯片）',
       btnDelete: '删除 Del',
       hDemo: '演示',
       btnDemo: '▶ 演示一遍',
       btnReset: '重置 Reset',
       hLog: '操作日志',
       wInsertH: '① 插入 Insert',
-      wInsertP: 'delay → end_tick；按 diff 选层，slot = (end_tick ≫ bits×layer) & mask；写入 buckets_ 与 timer_map_。',
+      wInsertP: 'Add(0) 进入 ready_（不占轮槽）。正延迟 delay → end_tick；按 diff 选层，slot = (end_tick ≫ bits×layer) & mask。',
       wTriggerH: '② 触发 Trigger',
-      wTriggerP: 'Update 推进 expireTick_；弹出层 0 当前槽内全部定时器并返回 ID 列表。',
+      wTriggerP: 'Update 先排空 ready_，再推进 expireTick_，弹出层 0 当前槽内到期定时器。',
       wCascadeH: '③ 轮转 Cascade',
-      wCascadeP: '层 0 指针 idx==0 时，从高层对应槽取出定时器并重新 AddImpl（降级到更低层）。',
+      wCascadeP: '层 0 指针 idx==0 时，从高层对应槽取出定时器并重新 AddImpl（向下降级到更接近 L0 的层）。',
       wDeleteH: '④ 删除 Delete',
-      wDeleteP: '按 id 查 timer_map_，从所在 bucket 向量 swap-remove，再擦除 map 项。',
-      footer: '源码：<a href="../wheel_timer.h">wheel_timer.h</a> · 打开本页：克隆仓库后用浏览器打开 <code>docs/wheel_timer_demo.html</code>（无需构建）',
+      wDeleteP: '按 id 查 timer_map_，从 ready_ 或所在 bucket 向量 swap-remove，再擦除 map 项。',
+      footer: '源码：<a href="https://github.com/esrrhs/wheel_timer/blob/master/wheel_timer.h">wheel_timer.h</a> · 在线演示：<a href="https://esrrhs.github.io/wheel_timer/">esrrhs.github.io/wheel_timer</a> · 本地打开：<code>docs/wheel_timer_demo.html</code>（无需构建）',
       layerName: (L) => `层 ${L}`,
       layerMeta: (range, unit) => `${range}<br/>步长 ${unit} tick`,
       tagInsert: '插入',
@@ -782,25 +976,39 @@
       tagFire: '触发',
       tagInfo: '信息',
       tagDemo: '演示',
+      tagReady: '就绪',
       logInsert: (id, delay, when, diff, layer, slot) =>
         `T${id} delay=${delay} → end_tick=${when} (diff=${diff}) → 层${layer} 槽[${slot}]`,
+      logInsertReady: (id) =>
+        `T${id} delay=0 → ready_（下次 Update 触发，不占轮槽）`,
       logCascade: (layer, slot, ids) =>
         `层${layer} 槽[${slot}] 级联 ↓ 重新插入: ${ids || '(空)'}`,
       logFire: (idx, fired, tick) =>
         `expireTick 处理槽[${idx}] → 到期 ${fired}；expireTick_ → ${tick}`,
+      logReadyFire: (ids) =>
+        `排空 ready_ → 到期 ${ids}`,
       logTriggerEmpty: (idx, tick) =>
         `槽[${idx}] 空；expireTick_ → ${tick}`,
       logDelMiss: (id) => `未找到 T${id}`,
       logDelOk: (id, layer, slot) =>
         `T${id} 从 层${layer} 槽[${slot}] 移除（swap-remove）`,
-      logReset: '已重置。教学轮：4 层 × 8 槽。真实库：4 × 256，tick=10ms。',
-      logDemoStart: '开始罐头序列：插入 → 步进 → 轮转 → 删除 → 触发剩余',
+      logDelReady: (id) =>
+        `T${id} 从 ready_ 移除（swap-remove）`,
+      logReset: '已重置。教学轮：4 层 × 8 槽（L3 在上，级联向下落到 L0）。真实库：4 × 256，tick=10ms。Add(0) 走 ready_。',
+      logDemoStart: '演示序列：Add(0) → 排空 ready_ → 插入 → 步进 → 轮转 → 删除 → 触发剩余',
+      logDemoReady: '先插入一个零延迟定时器到 ready_…',
       logDemoStepWrap: '步进至即将回绕，观察层 0 触发…',
-      logDemoDelete: '删除一个尚未到期的定时器 T1…',
-      logDemoCascade: '继续步进；层 0 回绕时将看到高层定时器 Cascade 降级',
+      logDemoDelete: '删除一个尚未到期的定时器 T2…',
+      logDemoCascade: '继续步进；层 0 回绕时将看到高层定时器 Cascade 降级（芯片向下落到更低层）',
       logDemoNextCascade: '下一步将处理槽[0]：先 Cascade 高层，再触发层 0',
       logDemoFireCascaded: '继续触发已降级到层 0 的定时器…',
-      logDemoEnd: '演示结束。可手动插入/步进/删除继续探索。',
+      logDemoEnd: '演示结束。可手动插入 / 步进 / 播放 / 跳转 / 删除继续探索。',
+      logJumpEmpty: '没有尚未到期的定时器',
+      logJumpReady: '下一次到期在 ready_（零延迟）；本次 Update 将排空它',
+      logJumpTo: (tick) => `跳到下次到期 tick ${tick}`,
+      logJumpSkip: (n, tick) => `快进了 ${n} 个空 tick；expireTick_ → ${tick}`,
+      logPaused: '已暂停',
+      logResumed: '已继续',
     }
   };
 
@@ -832,12 +1040,18 @@
     setHtml('i18n-note', S.note);
     setText('i18n-st-idx', S.stIdx);
     setText('i18n-st-size', S.stSize);
+    setText('i18n-st-ready', S.stReady);
     setText('i18n-st-nid', S.stNid);
+    setText('i18n-ready-name', S.readyName);
+    setText('i18n-ready-meta', S.readyMeta);
+    setText('i18n-ready-si', S.readySi);
     setText('i18n-lg-L0', S.lgL0);
     setText('i18n-lg-L1', S.lgL1);
     setText('i18n-lg-L2', S.lgL2);
     setText('i18n-lg-L3', S.lgL3);
+    setText('i18n-lg-ready', S.lgReady);
     setText('i18n-lg-cursor', S.lgCursor);
+    setText('i18n-lg-cascade', S.lgCascade);
     setText('i18n-lg-fire', S.lgFire);
     setText('i18n-h-insert', S.hInsert);
     setText('i18n-label-delay', S.labelDelay);
@@ -846,6 +1060,9 @@
     setText('i18n-h-trigger', S.hTrigger);
     setText('btn-step', S.btnStep);
     setText('btn-step5', S.btnStep5);
+    setText('btn-play', S.btnPlay);
+    setText('btn-jump', S.btnJump);
+    setText('i18n-label-speed', S.labelSpeed);
     setText('i18n-hint-trigger', S.hintTrigger);
     setText('i18n-h-delete', S.hDelete);
     setText('i18n-label-del', S.labelDel);
@@ -866,8 +1083,8 @@
     document.getElementById('lang-en').classList.toggle('active', lang === 'en');
     document.getElementById('lang-zh').classList.toggle('active', lang === 'zh');
     try { localStorage.setItem('wheel_timer_lang', lang); } catch (e) {}
-    // Refresh wheel labels without clearing timers
-    document.querySelectorAll('.wheel-row').forEach((row, L) => {
+    document.querySelectorAll('.wheel-row').forEach(row => {
+      const L = parseInt(row.dataset.layer, 10);
       const name = row.querySelector('.name');
       const meta = row.querySelector('.meta');
       if (name) name.textContent = S.layerName(L);
@@ -876,13 +1093,17 @@
         meta.innerHTML = S.layerMeta(LAYER_RANGE[L], unit);
       }
     });
+    updatePauseLabel();
   }
 
-  // UI
   const wt = new WheelTimer();
   let selectedId = null;
   let demoRunning = false;
+  let playMode = false;
+  let paused = false;
+  let cancelled = false;
   let animBusy = false;
+  let speed = 1;
 
   const $ = (s) => document.querySelector(s);
   const logEl = $('#log');
@@ -896,14 +1117,21 @@
     logEl.scrollTop = logEl.scrollHeight;
   }
 
+  function updatePauseLabel() {
+    const btn = document.getElementById('btn-pause');
+    if (!btn) return;
+    const S = t();
+    btn.textContent = paused ? S.btnResume : S.btnPause;
+  }
+
   function buildWheels() {
     const S = t();
     wheelsEl.innerHTML = '';
-    for (let L = 0; L < WHEEL_BUCKETS; L++) {
+    for (let L = WHEEL_BUCKETS - 1; L >= 0; L--) {
       const row = document.createElement('div');
       row.className = `wheel-row L${L}`;
-      const bits = L * WHEEL_BITS;
-      const unit = 1 << bits;
+      row.dataset.layer = L;
+      const unit = 1 << (L * WHEEL_BITS);
       row.innerHTML = `
         <div class="wheel-label">
           <div class="name">${S.layerName(L)}</div>
@@ -923,10 +1151,23 @@
     }
   }
 
-  function clearHighlights() {
-    document.querySelectorAll('.slot').forEach(el => {
-      el.classList.remove('hl-insert', 'hl-fire', 'hl-cascade', 'hl-delete', 'cursor');
+  function addChip(container, timer, extraClass) {
+    const chip = document.createElement('span');
+    chip.className = 'timer-chip' + (extraClass ? ' ' + extraClass : '');
+    chip.textContent = 'T' + timer.id;
+    const loc = timer.index_bucket === -1
+      ? 'ready_'
+      : `L${timer.index_bucket}[${timer.index_idx}]`;
+    chip.title = `id=${timer.id} when=${timer.when} @ ${loc}`;
+    chip.dataset.id = timer.id;
+    if (selectedId === timer.id) chip.classList.add('selected');
+    chip.addEventListener('click', () => {
+      selectedId = timer.id;
+      $('#del-input').value = timer.id;
+      render();
     });
+    container.appendChild(chip);
+    return chip;
   }
 
   function render(highlights) {
@@ -936,6 +1177,7 @@
     $('#st-tick').textContent = wt.expireTick_;
     $('#st-idx').textContent = cursorIdx;
     $('#st-size').textContent = wt.timer_map_.size;
+    $('#st-ready').textContent = wt.ready_.length;
     $('#st-nid').textContent = wt.timer_id_;
 
     for (let L = 0; L < WHEEL_BUCKETS; L++) {
@@ -943,101 +1185,152 @@
         const el = document.querySelector(`.slot[data-layer="${L}"][data-slot="${s}"]`);
         const chips = el.querySelector('.chips');
         chips.innerHTML = '';
-        el.classList.remove('cursor', 'hl-insert', 'hl-fire', 'hl-cascade', 'hl-delete');
-
+        el.classList.remove('cursor', 'hl-insert', 'hl-fire', 'hl-cascade', 'hl-cascade-dest', 'hl-delete');
         if (L === 0 && s === cursorIdx) el.classList.add('cursor');
-
-        for (const t of wt.buckets_[L][s]) {
-          const chip = document.createElement('span');
-          chip.className = 'timer-chip';
-          chip.textContent = 'T' + t.id;
-          chip.title = `id=${t.id} when=${t.when} @ L${L}[${s}]`;
-          chip.dataset.id = t.id;
-          if (selectedId === t.id) chip.classList.add('selected');
-          chip.addEventListener('click', () => {
-            selectedId = t.id;
-            $('#del-input').value = t.id;
-            render();
-          });
-          chips.appendChild(chip);
-        }
+        for (const tm of wt.buckets_[L][s]) addChip(chips, tm);
       }
     }
 
+    const readySlots = document.getElementById('ready-slots');
+    const readyChips = document.getElementById('ready-chips');
+    readyChips.innerHTML = '';
+    readySlots.classList.remove('hl-insert', 'hl-fire', 'hl-delete');
+    for (const tm of wt.ready_) addChip(readyChips, tm, 'ready-chip');
+
     if (highlights.insert) {
-      const { layer, slot } = highlights.insert;
-      const el = document.querySelector(`.slot[data-layer="${layer}"][data-slot="${slot}"]`);
-      if (el) {
-        el.classList.add('hl-insert');
-        const chip = el.querySelector(`.timer-chip[data-id="${highlights.insert.id}"]`);
+      if (highlights.insert.ready) {
+        readySlots.classList.add('hl-insert');
+        const chip = readySlots.querySelector(`.timer-chip[data-id="${highlights.insert.id}"]`);
         if (chip) chip.classList.add('inserting');
+      } else {
+        const { layer, slot } = highlights.insert;
+        const el = document.querySelector(`.slot[data-layer="${layer}"][data-slot="${slot}"]`);
+        if (el) {
+          el.classList.add('hl-insert');
+          const chip = el.querySelector(`.timer-chip[data-id="${highlights.insert.id}"]`);
+          if (chip) chip.classList.add('inserting');
+        }
       }
     }
     if (highlights.fire) {
       const el = document.querySelector(`.slot[data-layer="0"][data-slot="${highlights.fire.slot}"]`);
       if (el) el.classList.add('hl-fire');
     }
+    if (highlights.readyFire) readySlots.classList.add('hl-fire');
     if (highlights.cascades) {
       for (const c of highlights.cascades) {
         const el = document.querySelector(`.slot[data-layer="${c.layer}"][data-slot="${c.slot}"]`);
         if (el) el.classList.add('hl-cascade');
+        if (c.items) {
+          for (const it of c.items) {
+            const dest = document.querySelector(`.slot[data-layer="${it.toLayer}"][data-slot="${it.toSlot}"]`);
+            if (dest) dest.classList.add('hl-cascade-dest');
+          }
+        }
       }
     }
     if (highlights.deleted) {
-      const { layer, slot } = highlights.deleted;
-      const el = document.querySelector(`.slot[data-layer="${layer}"][data-slot="${slot}"]`);
-      if (el) el.classList.add('hl-delete');
+      if (highlights.deleted.ready) {
+        readySlots.classList.add('hl-delete');
+      } else {
+        const { layer, slot } = highlights.deleted;
+        const el = document.querySelector(`.slot[data-layer="${layer}"][data-slot="${slot}"]`);
+        if (el) el.classList.add('hl-delete');
+      }
     }
   }
 
-  function sleep(ms) {
-    return new Promise(r => setTimeout(r, ms));
+  async function sleep(ms) {
+    const target = ms / speed;
+    const start = performance.now();
+    while (performance.now() - start < target) {
+      if (cancelled) return;
+      while (paused && !cancelled) {
+        await new Promise(r => setTimeout(r, 40));
+      }
+      if (cancelled) return;
+      const left = target - (performance.now() - start);
+      if (left <= 0) return;
+      await new Promise(r => setTimeout(r, Math.min(40, left)));
+    }
   }
 
   function doInsert(delay) {
     const before = wt.expireTick_;
     const timer = wt.Add(delay);
-    const diff = timer.when - before;
     const S = t();
-    log(S.tagInsert, S.logInsert(timer.id, delay, timer.when, diff, timer.index_bucket, timer.index_idx), 'tag-insert');
-    render({ insert: { layer: timer.index_bucket, slot: timer.index_idx, id: timer.id } });
+    if (timer.index_bucket === -1) {
+      log(S.tagReady, S.logInsertReady(timer.id), 'tag-ready');
+      render({ insert: { ready: true, id: timer.id } });
+    } else {
+      const diff = timer.when - before;
+      log(S.tagInsert, S.logInsert(timer.id, delay, timer.when, diff, timer.index_bucket, timer.index_idx), 'tag-insert');
+      render({ insert: { layer: timer.index_bucket, slot: timer.index_idx, id: timer.id } });
+    }
     return timer;
   }
 
-  async function doStep(animate) {
-    const beforeIdx = wt.expireTick_ & WHEEL_MASK;
-    const { fired, cascades, idx } = wt.stepOne();
+  async function animateCascades(cascades) {
+    const items = [];
+    for (const c of cascades) {
+      if (c.items) items.push.apply(items, c.items);
+    }
+    if (!items.length) return;
+    const duration = 550 / speed;
+    const flyers = [];
+    for (const it of items) {
+      const fromEl = document.querySelector(`.slot[data-layer="${it.fromLayer}"][data-slot="${it.fromSlot}"]`);
+      const toEl = document.querySelector(`.slot[data-layer="${it.toLayer}"][data-slot="${it.toSlot}"]`);
+      if (!fromEl || !toEl) continue;
+      const fr = fromEl.getBoundingClientRect();
+      const tr = toEl.getBoundingClientRect();
+      const flyer = document.createElement('div');
+      flyer.className = 'cascade-flyer';
+      flyer.textContent = 'T' + it.id;
+      flyer.style.left = (fr.left + fr.width / 2 - 14) + 'px';
+      flyer.style.top = (fr.top + 18) + 'px';
+      flyer.style.transitionDuration = duration + 'ms';
+      document.body.appendChild(flyer);
+      flyer.getBoundingClientRect();
+      flyer.style.left = (tr.left + tr.width / 2 - 14) + 'px';
+      flyer.style.top = (tr.top + 18) + 'px';
+      flyers.push(flyer);
+    }
+    await sleep(550);
+    for (const f of flyers) f.remove();
+  }
 
+  async function doStep(animate) {
+    const { fired, readyFired, cascades, idx } = wt.stepOne();
+    const S = t();
+
+    if (readyFired.length) {
+      log(S.tagReady, S.logReadyFire(readyFired.map(i => 'T' + i).join(', ')), 'tag-ready');
+    }
     if (cascades.length) {
-      const S = t();
       for (const c of cascades) {
         log(S.tagCascade, S.logCascade(c.layer, c.slot, c.ids.map(i => 'T' + i).join(', ')), 'tag-cascade');
       }
-      if (animate) {
-        // Show cascade source slots briefly before final render
-        render({ cascades });
-        await sleep(450);
-      }
+    }
+    if (fired.length) {
+      log(S.tagFire, S.logFire(idx, fired.map(i => 'T' + i).join(', '), wt.expireTick_), 'tag-fire');
+    } else {
+      log(S.tagTrigger, S.logTriggerEmpty(idx, wt.expireTick_), 'tag-trigger');
     }
 
-    {
-      const S = t();
-      if (fired.length) {
-        log(S.tagFire, S.logFire(idx, fired.map(i => 'T' + i).join(', '), wt.expireTick_), 'tag-fire');
-      } else {
-        log(S.tagTrigger, S.logTriggerEmpty(idx, wt.expireTick_), 'tag-trigger');
-      }
+    if (animate && cascades.length) {
+      // Show source slots, then fly chips downward to their new slots.
+      render({ cascades: cascades, readyFire: readyFired.length > 0 });
+      await animateCascades(cascades);
     }
 
-    // Show fire highlight on the slot that was processed
-    render({ fire: { slot: idx }, cascades: cascades.length ? cascades : undefined });
-
-    if (animate && fired.length) {
-      // Re-add visual chips briefly? They're already gone from buckets.
-      // Highlight empty fired slot is enough.
-      await sleep(350);
-    }
-    return { fired, cascades };
+    render({
+      fire: { slot: idx },
+      readyFire: readyFired.length > 0,
+      cascades: cascades.length ? cascades : undefined
+    });
+    if (animate && (fired.length || readyFired.length)) await sleep(350);
+    return { fired, readyFired, cascades };
   }
 
   function doDelete(id) {
@@ -1048,108 +1341,181 @@
       render();
       return;
     }
-    log(S.tagDelete, S.logDelOk(res.id, res.layer, res.slot), 'tag-delete');
+    if (res.ready) {
+      log(S.tagDelete, S.logDelReady(res.id), 'tag-delete');
+    } else {
+      log(S.tagDelete, S.logDelOk(res.id, res.layer, res.slot), 'tag-delete');
+    }
     if (selectedId === id) selectedId = null;
-    render({ deleted: { layer: res.layer, slot: res.slot } });
+    render({ deleted: { layer: res.layer, slot: res.slot, ready: !!res.ready } });
   }
 
-  function resetAll() {
+  function resetAll(clearLog) {
+    cancelled = true;
     demoRunning = false;
+    playMode = false;
+    paused = false;
     wt.reset();
     selectedId = null;
-    logEl.innerHTML = '';
+    if (clearLog !== false) logEl.innerHTML = '';
     const S = t();
     log(S.tagInfo, S.logReset, 'tag-info');
     render();
+    updatePauseLabel();
+    setBusy(false);
   }
 
   async function runDemo() {
-    if (demoRunning) return;
+    if (demoRunning || playMode) return;
+    cancelled = false;
     demoRunning = true;
+    paused = false;
+    updatePauseLabel();
     setBusy(true);
-    resetAll();
+    wt.reset();
+    selectedId = null;
+    logEl.innerHTML = '';
+    log(t().tagInfo, t().logReset, 'tag-info');
+    render();
     log(t().tagDemo, t().logDemoStart, 'tag-demo');
     await sleep(400);
+    if (cancelled) return finishRun();
 
-    // Insert timers at different delays to land on different layers
-    // L0: delay 3 → slot (0+3)&7 = 3
+    log(t().tagDemo, t().logDemoReady, 'tag-demo');
+    doInsert(0);
+    await sleep(700);
+    if (cancelled) return finishRun();
+    await doStep(true);
+    await sleep(500);
+    if (cancelled) return finishRun();
+
     doInsert(3);
     await sleep(600);
-    // L0: delay 5
+    if (cancelled) return finishRun();
     doInsert(5);
     await sleep(600);
-    // L1: delay 10 (diff>=8) → layer 1, slot = (10>>3)&7 = 1
+    if (cancelled) return finishRun();
     doInsert(10);
     await sleep(600);
-    // L1: delay 20 → slot (20>>3)&7 = 2
+    if (cancelled) return finishRun();
     doInsert(20);
     await sleep(600);
-    // Another L0 near wrap to help show cascade later: delay 7
+    if (cancelled) return finishRun();
     doInsert(7);
     await sleep(700);
+    if (cancelled) return finishRun();
 
     log(t().tagDemo, t().logDemoStepWrap, 'tag-demo');
-    // Step ticks 0..6: fire T0 at tick3 path — expireTick starts 0
-    // At expireTick=0, idx=0 → cascade (empty) then fire slot0
     for (let i = 0; i < 3; i++) {
-      if (!demoRunning) break;
+      if (cancelled) return finishRun();
       await doStep(true);
       await sleep(500);
     }
-    // Fire T0 (when=3) when expireTick processes 3
-    await doStep(true); // tick 3 → fire T0
+    if (cancelled) return finishRun();
+    await doStep(true);
     await sleep(500);
+    if (cancelled) return finishRun();
 
     log(t().tagDemo, t().logDemoDelete, 'tag-demo');
-    doDelete(1);
+    doDelete(2);
     await sleep(700);
+    if (cancelled) return finishRun();
 
     log(t().tagDemo, t().logDemoCascade, 'tag-demo');
-    // Continue until wrap: need expireTick to hit multiple of 8
-    // Currently after 4 steps expireTick_=4. Need to reach 8 for cascade of L1.
-    while (demoRunning && wt.expireTick_ < 8) {
+    while (!cancelled && wt.expireTick_ < 8) {
       await doStep(true);
       await sleep(480);
     }
-    // At expireTick_=8, idx=0, cascade from L1 happens — T2 (when=10) and maybe T3
-    // Actually when we process expireTick=8, cascade runs first.
-    // After loop expireTick_ is 8 if we stepped until < 8 then one more? 
-    // while < 8: steps 4,5,6,7 → expireTick becomes 8 after processing 7.
-    // Wait: stepOne processes current expireTick then increments.
-    // Start expireTick=4 after first 4 steps.
-    // Loop while < 8: process 4,5,6,7 → expireTick_=8. Cascade at idx==0 when processing 8 hasn't happened yet.
-    // Need one more step to process expireTick=8 (idx=0) which cascades.
-    if (demoRunning) {
-      log(t().tagDemo, t().logDemoNextCascade, 'tag-demo');
-      await sleep(400);
-      await doStep(true);
-      await sleep(700);
-    }
+    if (cancelled) return finishRun();
+    log(t().tagDemo, t().logDemoNextCascade, 'tag-demo');
+    await sleep(400);
+    if (cancelled) return finishRun();
+    await doStep(true);
+    await sleep(700);
+    if (cancelled) return finishRun();
 
-    // Fire remaining that cascaded into L0
     log(t().tagDemo, t().logDemoFireCascaded, 'tag-demo');
-    for (let i = 0; i < 6 && demoRunning; i++) {
+    for (let i = 0; i < 6 && !cancelled; i++) {
       if (wt.timer_map_.size === 0) break;
       await doStep(true);
       await sleep(450);
     }
 
-    if (demoRunning) {
-      log(t().tagDemo, t().logDemoEnd, 'tag-demo');
-    }
+    if (!cancelled) log(t().tagDemo, t().logDemoEnd, 'tag-demo');
+    finishRun();
+  }
+
+  function finishRun() {
     demoRunning = false;
+    playMode = false;
+    paused = false;
+    cancelled = false;
+    updatePauseLabel();
     setBusy(false);
+  }
+
+  async function startPlay() {
+    if (demoRunning || playMode) return;
+    cancelled = false;
+    playMode = true;
+    paused = false;
+    updatePauseLabel();
+    setBusy(true);
+    while (playMode && !cancelled) {
+      await doStep(true);
+      await sleep(400);
+    }
+    finishRun();
+  }
+
+  async function jumpToNext() {
+    const nxt = wt.nextExpiry();
+    const S = t();
+    if (!nxt) {
+      log(S.tagInfo, S.logJumpEmpty, 'tag-info');
+      return;
+    }
+    if (nxt.kind === 'ready') {
+      log(S.tagReady, S.logJumpReady, 'tag-ready');
+      await doStep(true);
+      return;
+    }
+    log(S.tagTrigger, S.logJumpTo(nxt.when), 'tag-trigger');
+    let skipped = 0;
+    while (!cancelled && wt.timer_map_.size > 0 && wt.expireTick_ <= nxt.when) {
+      const tick = wt.expireTick_;
+      const interesting = wt.ready_.length > 0 || wt.willCascadeAt(tick) ||
+        wt.slotDueCount(tick) > 0 || tick === nxt.when;
+      if (interesting) {
+        if (skipped) {
+          log(S.tagInfo, S.logJumpSkip(skipped, wt.expireTick_), 'tag-info');
+          skipped = 0;
+        }
+        await doStep(true);
+        await sleep(200);
+      } else {
+        wt.stepOne();
+        skipped++;
+      }
+    }
+    if (skipped) {
+      log(S.tagInfo, S.logJumpSkip(skipped, wt.expireTick_), 'tag-info');
+      render();
+    }
   }
 
   function setBusy(busy) {
     animBusy = busy;
-    ['btn-insert', 'btn-step', 'btn-step5', 'btn-delete', 'btn-demo'].forEach(id => {
+    const ids = ['btn-insert', 'btn-step', 'btn-step5', 'btn-delete', 'btn-demo', 'btn-play', 'btn-jump'];
+    ids.forEach(id => {
       const el = document.getElementById(id);
       if (el) el.disabled = busy;
     });
+    // Pause and reset stay available while a run is in progress.
+    const pause = document.getElementById('btn-pause');
+    if (pause) pause.disabled = !busy && !paused;
   }
 
-  // Wire controls
   $('#btn-insert').addEventListener('click', () => {
     if (animBusy) return;
     const d = parseInt($('#delay-input').value, 10);
@@ -1158,18 +1524,38 @@
   });
   $('#btn-step').addEventListener('click', async () => {
     if (animBusy) return;
+    cancelled = false;
     setBusy(true);
     await doStep(true);
-    setBusy(false);
+    if (!playMode && !demoRunning) setBusy(false);
   });
   $('#btn-step5').addEventListener('click', async () => {
     if (animBusy) return;
+    cancelled = false;
     setBusy(true);
-    for (let i = 0; i < 5; i++) {
+    for (let i = 0; i < 5 && !cancelled; i++) {
       await doStep(true);
       await sleep(280);
     }
-    setBusy(false);
+    if (!playMode && !demoRunning) setBusy(false);
+  });
+  $('#btn-play').addEventListener('click', () => { startPlay(); });
+  $('#btn-pause').addEventListener('click', () => {
+    if (!animBusy && !demoRunning && !playMode) return;
+    paused = !paused;
+    updatePauseLabel();
+    log(t().tagInfo, paused ? t().logPaused : t().logResumed, 'tag-info');
+  });
+  $('#btn-jump').addEventListener('click', async () => {
+    if (animBusy) return;
+    cancelled = false;
+    setBusy(true);
+    await jumpToNext();
+    if (!playMode && !demoRunning) setBusy(false);
+  });
+  $('#speed-select').addEventListener('change', (e) => {
+    const v = parseFloat(e.target.value);
+    if (v > 0) speed = v;
   });
   $('#btn-delete').addEventListener('click', () => {
     if (animBusy) return;
@@ -1178,9 +1564,11 @@
     doDelete(id);
   });
   $('#btn-reset').addEventListener('click', () => {
+    cancelled = true;
+    paused = false;
     demoRunning = false;
-    setBusy(false);
-    resetAll();
+    playMode = false;
+    setTimeout(() => resetAll(true), 0);
   });
   $('#btn-demo').addEventListener('click', () => runDemo());
 
@@ -1200,7 +1588,8 @@
   currentLang = detectLang();
   buildWheels();
   applyLang(currentLang);
-  resetAll();
+  cancelled = false;
+  resetAll(true);
 })();
 </script>
 </body>
