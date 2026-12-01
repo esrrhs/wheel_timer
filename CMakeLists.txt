@@ -25,3 +25,6 @@ enable_testing()
 add_test(NAME wheel_timer_edge_test COMMAND wheel_timer_edge_test)
 add_test(NAME wheel_timer_unit_test COMMAND wheel_timer_unit_test)
 
+# Comparison helper vs a min-heap timer. Not part of the default test suite.
+add_executable(wheel_timer_bench_compare tests/bench_compare.cpp)
+set_target_properties(wheel_timer_bench_compare PROPERTIES COMPILE_FLAGS "-DWHEEL_TIMER_ENABLE_TEST_CLOCK")
